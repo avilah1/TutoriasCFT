@@ -1,0 +1,14 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<section class="panel estrecho">
+  <h1>Mi perfil</h1>
+  <dl class="datos">
+    <div><dt>Nombre</dt><dd>{{ user.nombre_visible }}</dd></div>
+    <div><dt>Usuario</dt><dd>{{ user.username }}</dd></div>
+    <div><dt>Correo</dt><dd>{{ user.email|default:"Sin correo registrado" }}</dd></div>
+    <div><dt>Perfil</dt><dd>{% if user.is_staff %}Administrador{% else %}Alumno{% endif %}</dd></div>
+    {% if user.carrera %}<div><dt>Carrera</dt><dd>{{ user.carrera }}</dd></div>{% endif %}
+  </dl>
+</section>
+{% endblock %}

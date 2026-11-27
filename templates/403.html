@@ -1,0 +1,9 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Acceso restringido{% endblock %}
+{% block contenido %}
+<section class="panel estrecho">
+  <h1>Acceso restringido</h1>
+  <p>Tu perfil no tiene permiso para abrir esta página.</p>
+  <a class="boton" href="{% url 'catalogo:oferta' %}">Ver tutorías</a>
+</section>
+{% endblock %}

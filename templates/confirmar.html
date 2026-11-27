@@ -1,0 +1,14 @@
+{% extends "plantilla.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<section class="panel estrecho">
+  <a class="retorno" href="{{ volver }}">← Volver</a>
+  <h1>{{ titulo }}</h1>
+  <p>Confirma la acción para <strong>{{ objeto }}</strong>.</p>
+  <form method="post" class="acciones">
+    {% csrf_token %}
+    <button type="submit" class="boton peligro">{{ boton|default:"Sí, eliminar" }}</button>
+    <a class="boton secundario" href="{{ volver }}">Volver</a>
+  </form>
+</section>
+{% endblock %}

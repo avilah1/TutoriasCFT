@@ -1,0 +1,27 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<header class="encabezado-pagina"><h1>Reportes de tutorías</h1></header>
+<section class="indicadores" aria-label="Totales">
+  <div class="panel indicador"><span>Inscripciones activas</span><strong>{{ totales.total }}</strong></div>
+  <div class="panel indicador"><span>Participaciones confirmadas</span><strong>{{ totales.confirmadas }}</strong></div>
+</section>
+<div class="graficos">
+  <section class="panel">
+    <h2>Tutorías con más inscritos</h2>
+    <p class="muted">Inscripciones activas por tutoría.</p>
+    {% for tutoria in populares %}
+      <div class="barra"><label for="tutoria-{{ tutoria.pk }}">{{ tutoria.nombre }}<strong>{{ tutoria.inscritos }}</strong></label>
+      <progress id="tutoria-{{ tutoria.pk }}" value="{{ tutoria.inscritos }}" max="{{ max_popular }}"></progress></div>
+    {% empty %}<p>Sin inscripciones activas.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Participación por carrera</h2>
+    <p class="muted">Inscripciones activas según la carrera del alumno.</p>
+    {% for carrera in carreras %}
+      <div class="barra"><label for="carrera-{{ forloop.counter }}">{{ carrera.alumno__carrera__nombre|default:"Sin carrera" }}<strong>{{ carrera.total }}</strong></label>
+      <progress id="carrera-{{ forloop.counter }}" value="{{ carrera.total }}" max="{{ max_carrera }}"></progress></div>
+    {% empty %}<p>Sin inscripciones activas.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

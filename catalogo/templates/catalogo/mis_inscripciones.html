@@ -1,0 +1,29 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Mis inscripciones{% endblock %}
+{% block contenido %}
+<header class="encabezado-pagina">
+  <h1>Mis inscripciones</h1>
+  <a class="boton secundario" href="{% url 'catalogo:oferta' %}">Buscar tutorías</a>
+</header>
+<div class="lista-inscripciones">
+  {% for inscripcion in inscripciones %}
+  <article class="tarjeta item-inscripcion">
+    <div>
+      <span class="etiqueta estado-{{ inscripcion.estado }}">{{ inscripcion.get_estado_display }}</span>
+      <h2><a href="{% url 'catalogo:detalle' inscripcion.tutoria.pk %}">{{ inscripcion.tutoria }}</a></h2>
+      <p class="muted">{{ inscripcion.tutoria.fecha|date:"d/m/Y" }} · {{ inscripcion.tutoria.hora_inicio|time:"H:i" }}–{{ inscripcion.tutoria.hora_termino|time:"H:i" }}</p>
+    </div>
+    <div class="acciones">
+      {% if inscripcion.puede_editar %}
+        {% if inscripcion.estado == "pendiente" %}
+          <form method="post" action="{% url 'catalogo:confirmar' inscripcion.pk %}">{% csrf_token %}<button class="boton pequeno" type="submit">Confirmar</button></form>
+        {% endif %}
+        <a class="boton secundario pequeno" href="{% url 'catalogo:cambiar' inscripcion.pk %}">Cambiar</a>
+        <a class="boton secundario pequeno" href="{% url 'catalogo:calendario' inscripcion.pk %}">Agregar a calendario</a>
+      {% endif %}
+      {% if inscripcion.puede_cancelar %}<a class="texto-peligro" href="{% url 'catalogo:cancelar' inscripcion.pk %}">Cancelar</a>{% endif %}
+    </div>
+  </article>
+  {% empty %}<p class="panel">Aún no tienes inscripciones.</p>{% endfor %}
+</div>
+{% endblock %}

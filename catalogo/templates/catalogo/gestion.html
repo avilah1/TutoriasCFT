@@ -1,0 +1,27 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Gestionar tutorías{% endblock %}
+{% block contenido %}
+<header class="encabezado-pagina">
+  <h1>Gestionar tutorías</h1><a class="boton" href="{% url 'catalogo:nueva' %}">Nueva tutoría</a>
+</header>
+<div class="tabla">
+  <table>
+    <thead><tr><th>Tutoría</th><th>Fecha y hora</th><th>Carrera</th><th>Inscritos</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for tutoria in tutorias %}
+      <tr>
+        <th scope="row">{{ tutoria }}<small class="muted bloque">{{ tutoria.area }}</small></th>
+        <td>{{ tutoria.fecha|date:"d/m/Y" }} · {{ tutoria.hora_inicio|time:"H:i" }}</td>
+        <td>{{ tutoria.carrera|default:"Todas" }}</td><td>{{ tutoria.inscritos }}/{{ tutoria.cupo_maximo }}</td>
+        <td><div class="acciones">
+          <a href="{% url 'catalogo:detalle' tutoria.pk %}">Ver</a>
+          <a href="{% url 'catalogo:editar' tutoria.pk %}">Editar</a>
+          {% if tutoria.inscritos %}<span class="muted">Con inscritos</span>
+          {% else %}<a class="texto-peligro" href="{% url 'catalogo:eliminar' tutoria.pk %}">Eliminar</a>{% endif %}
+        </div></td>
+      </tr>
+      {% empty %}<tr><td colspan="5">Aún no hay tutorías.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+<header class="cabecera">
+  <nav class="contenedor nav" aria-label="Navegación principal">
+    <a href="{% url 'catalogo:oferta' %}" class="marca">
+      <span class="isotipo" aria-hidden="true">T</span>
+      <span>Tutorías <small>CFT San Agustín</small></span>
+    </a>
+    <div class="nav-enlaces">
+      <a href="{% url 'catalogo:oferta' %}">Oferta</a>
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}
+          <a href="{% url 'catalogo:gestion' %}">Tutorías</a>
+          <a href="{% url 'usuarios:lista' %}">Usuarios</a>
+          <a href="{% url 'usuarios:carreras' %}">Carreras</a>
+          <a href="{% url 'catalogo:reportes' %}">Reportes</a>
+        {% else %}
+          <a href="{% url 'catalogo:mis_inscripciones' %}">Mis inscripciones</a>
+        {% endif %}
+        <a href="{% url 'usuarios:perfil' %}" title="Ver mi perfil">{{ user.nombre_visible }}</a>
+        <form method="post" action="{% url 'usuarios:logout' %}">{% csrf_token %}<button class="enlace" type="submit">Salir</button></form>
+      {% else %}
+        <a href="{% url 'usuarios:login' %}">Ingresar</a>
+        <a class="boton pequeno" href="{% url 'usuarios:registro' %}">Crear cuenta</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>

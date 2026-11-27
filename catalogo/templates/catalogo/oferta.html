@@ -1,0 +1,43 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Oferta de tutorías{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <p class="subtitulo">Apoyo académico</p>
+    <h1>Encuentra tu próxima tutoría</h1>
+    <p>Refuerza contenidos y prepárate para tus evaluaciones con las actividades del CFT San Agustín.</p>
+  </div>
+  <div class="portada-grafica" aria-hidden="true"><span></span><span></span><span></span></div>
+</header>
+<form method="get" class="filtros panel" aria-label="Filtros de tutorías">
+  {% for campo in form %}
+    <div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>
+  {% endfor %}
+  <div class="acciones"><button class="boton" type="submit">Filtrar</button>
+  {% if request.GET %}<a href="{% url 'catalogo:oferta' %}">Limpiar</a>{% endif %}</div>
+</form>
+<section aria-labelledby="titulo-oferta">
+  <header class="encabezado-pagina compacto">
+    <h2 id="titulo-oferta">Próximas tutorías</h2>
+    <span class="muted">{{ tutorias|length }} actividad{{ tutorias|length|pluralize:",es" }}</span>
+  </header>
+  <div class="tarjetas">
+    {% for tutoria in tutorias %}
+    <article class="tarjeta">
+      <div class="fila"><span class="etiqueta">{{ tutoria.area }}</span><span class="muted">{{ tutoria.get_modalidad_display }}</span></div>
+      <h3>{{ tutoria.nombre }}</h3>
+      <p class="muted">{{ tutoria.descripcion|truncatewords:20 }}</p>
+      <div class="fecha">{{ tutoria.fecha|date:"d M Y" }} <span>·</span> {{ tutoria.hora_inicio|time:"H:i" }}–{{ tutoria.hora_termino|time:"H:i" }}</div>
+      <p class="carrera">{{ tutoria.carrera|default:"Todas las carreras" }}</p>
+      <div class="fila tarjeta-pie">
+        {% if tutoria.disponibles > 0 %}<span class="etiqueta verde">Cupos libres: {{ tutoria.disponibles }}</span>
+        {% else %}<span class="etiqueta ambar">Cupos agotados</span>{% endif %}
+        <a href="{% url 'catalogo:detalle' tutoria.pk %}" aria-label="Ver detalle de {{ tutoria.nombre }}">Ver detalle →</a>
+      </div>
+    </article>
+    {% empty %}
+      <p class="panel vacio">No encontramos próximas tutorías con estos criterios.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

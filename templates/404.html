@@ -1,0 +1,9 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Página no encontrada{% endblock %}
+{% block contenido %}
+<section class="panel estrecho">
+  <h1>Página no encontrada</h1>
+  <p>La página que buscas no está disponible.</p>
+  <a class="boton" href="{% url 'catalogo:oferta' %}">Ver tutorías</a>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "plantilla.html" %}
+{% load crispy_forms_tags %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<section class="panel estrecho">
+  <h1>Iniciar sesión</h1>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form|crispy }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="boton" type="submit">Ingresar</button>
+  </form>
+  <p>¿Primera vez? <a href="{% url 'usuarios:registro' %}">Crea tu cuenta</a>.</p>
+</section>
+{% endblock %}

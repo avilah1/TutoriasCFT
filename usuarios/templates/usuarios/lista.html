@@ -1,0 +1,29 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<header class="encabezado-pagina">
+  <h1>Usuarios</h1><a class="boton" href="{% url 'usuarios:nuevo' %}">Nuevo usuario</a>
+</header>
+<div class="tabla">
+  <table>
+    <thead><tr><th>Usuario</th><th>Nombre y correo</th><th>Perfil</th><th>Carrera</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for cuenta in usuarios %}
+      <tr>
+        <th scope="row">{{ cuenta.username }}</th>
+        <td>{{ cuenta.nombre_visible }}<small class="muted bloque">{{ cuenta.email }}</small></td>
+        <td>{% if cuenta.is_staff %}Administrador{% else %}Alumno{% endif %}</td>
+        <td>{{ cuenta.carrera|default:"—" }}</td>
+        <td>{% if cuenta.is_active %}Activa{% else %}Desactivada{% endif %}</td>
+        <td>{% if cuenta != user and not cuenta.is_superuser %}
+          <div class="acciones">
+            <a href="{% url 'usuarios:editar' cuenta.pk %}">Editar</a>
+            <a class="texto-peligro" href="{% url 'usuarios:eliminar' cuenta.pk %}">Eliminar</a>
+          </div>
+        {% else %}Protegida{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6">No hay usuarios registrados.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
