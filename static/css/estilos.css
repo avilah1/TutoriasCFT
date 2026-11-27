@@ -29,9 +29,8 @@ main.contenedor { padding: 2.5rem 0 4rem; flex: 1; }
 .cabecera { position: sticky; top: 0; z-index: 20; background: rgb(255 255 255 / 94%); border-top: 4px solid var(--azul); border-bottom: 1px solid var(--borde); box-shadow: 0 8px 24px rgb(20 62 104 / 7%); backdrop-filter: blur(12px); }
 .nav, .marca, .nav-enlaces, .fila, .acciones, .encabezado-pagina { display: flex; align-items: center; }
 .nav { justify-content: space-between; flex-wrap: wrap; gap: .85rem 1.5rem; min-height: 76px; padding-block: .7rem; }
-.marca { gap: .75rem; text-decoration: none; color: var(--azul); font-size: 1.15rem; line-height: 1.12; letter-spacing: -.02em; }
-.marca small { display: block; font-size: .72rem; color: var(--suave); margin-top: .3rem; letter-spacing: .04em; }
-.isotipo { width: 42px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; clip-path: polygon(0 0, 100% 0, 92% 72%, 50% 100%, 8% 72%); background: linear-gradient(145deg, var(--cielo), var(--azul) 72%); color: #fff; font-size: 1.35rem; font-weight: 750; filter: drop-shadow(0 4px 5px rgb(20 62 104 / 18%)); }
+.marca { flex: 0 1 auto; text-decoration: none; }
+.marca img { display: block; width: 6rem; max-width: 100%; height: auto; }
 .nav-enlaces { gap: .35rem; flex-wrap: wrap; font-size: .9rem; }
 .nav-enlaces a:not(.boton) { padding: .48rem .7rem; border-radius: 999px; text-decoration: none; transition: background-color .18s ease, color .18s ease; }
 .nav-enlaces a:not(.boton):hover { background: var(--claro); color: var(--azul); }
