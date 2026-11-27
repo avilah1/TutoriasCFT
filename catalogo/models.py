@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -73,6 +75,20 @@ class Inscripcion(models.Model):
 
 
 ESTADOS_ACTIVOS = (Inscripcion.Estado.PENDIENTE, Inscripcion.Estado.CONFIRMADA)
+
+
+class ComentarioTutoria(models.Model):
+    inscripcion = models.OneToOneField(
+        Inscripcion, on_delete=models.CASCADE, related_name="comentario",
+    )
+    texto = models.TextField("comentario", max_length=1000)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado", "-pk"]
+
+    def esta_en_plazo(self, ahora):
+        return ahora < self.creado + timedelta(minutes=5)
 
 
 class ControlAgenda(models.Model):

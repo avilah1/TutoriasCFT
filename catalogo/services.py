@@ -15,6 +15,10 @@ def inicio_tutoria(tutoria):
     return timezone.make_aware(datetime.combine(tutoria.fecha, tutoria.hora_inicio))
 
 
+def fin_tutoria(tutoria):
+    return timezone.make_aware(datetime.combine(tutoria.fecha, tutoria.hora_termino))
+
+
 def cruces(fecha, hora_inicio, hora_termino):
     # Si una termina cuando la otra comienza, ambas se pueden tomar.
     return Inscripcion.objects.filter(

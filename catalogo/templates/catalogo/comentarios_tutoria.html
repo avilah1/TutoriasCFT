@@ -1,0 +1,22 @@
+{% extends "plantilla.html" %}
+{% block titulo %}Comentarios de tutoría{% endblock %}
+{% block contenido %}
+<a class="retorno" href="{% url 'catalogo:gestion' %}">Volver a gestión de tutorías</a>
+<header class="encabezado-pagina">
+  <div>
+    <h1>Comentarios de la tutoría</h1>
+    <p class="muted">{{ tutoria.nombre }} · {{ tutoria.fecha|date:"d/m/Y" }}</p>
+  </div>
+</header>
+<div class="lista-inscripciones">
+  {% for comentario in comentarios %}
+    <article class="tarjeta">
+      <h2>{{ comentario.inscripcion.alumno.nombre_visible }}</h2>
+      <p class="muted">{{ comentario.creado|date:"d/m/Y H:i" }}</p>
+      <p>{{ comentario.texto|linebreaksbr }}</p>
+    </article>
+  {% empty %}
+    <p class="panel">Todavía no hay comentarios para esta tutoría.</p>
+  {% endfor %}
+</div>
+{% endblock %}

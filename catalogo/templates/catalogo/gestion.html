@@ -16,6 +16,7 @@
         <td><div class="acciones">
           <a href="{% url 'catalogo:detalle' tutoria.pk %}">Ver</a>
           <a href="{% url 'catalogo:editar' tutoria.pk %}">Editar</a>
+          <a href="{% url 'catalogo:comentarios_tutoria' tutoria.pk %}">Ver comentarios</a>
           {% if tutoria.inscritos %}<span class="muted">Con inscritos</span>
           {% else %}<a class="texto-peligro" href="{% url 'catalogo:eliminar' tutoria.pk %}">Eliminar</a>{% endif %}
         </div></td>

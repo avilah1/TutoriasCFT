@@ -1,7 +1,7 @@
 from django import forms
 
 from usuarios.models import Carrera
-from .models import ESTADOS_ACTIVOS, Tutoria
+from .models import ComentarioTutoria, ESTADOS_ACTIVOS, Tutoria
 from .services import cruces
 
 
@@ -63,7 +63,11 @@ class TutoriaForm(forms.ModelForm):
 
 
 class CambioForm(forms.Form):
-    tutoria = forms.ModelChoiceField(label="Nueva tutoría", queryset=Tutoria.objects.none())
+    tutoria = forms.ModelChoiceField(
+    label="Nueva tutoría",
+    queryset=Tutoria.objects.none(),
+    empty_label="Seleccionar tutoría",
+    )
 
     def __init__(self, *args, oferta, **kwargs):
         super().__init__(*args, **kwargs)
@@ -71,3 +75,10 @@ class CambioForm(forms.Form):
         self.fields["tutoria"].label_from_instance = lambda t: (
             f"{t.nombre} · {t.fecha:%d/%m/%Y} · {t.hora_inicio:%H:%M}"
         )
+
+
+class ComentarioTutoriaForm(forms.ModelForm):
+    class Meta:
+        model = ComentarioTutoria
+        fields = ("texto",)
+        widgets = {"texto": forms.Textarea(attrs={"rows": 5})}

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone as utc_timezone
+from datetime import timezone as utc_timezone
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -12,9 +12,9 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from usuarios.models import Usuario
 from usuarios.permisos import solo_administrador, solo_alumno
-from .forms import CambioForm, FiltroOfertaForm, TutoriaForm
-from .models import ESTADOS_ACTIVOS, Inscripcion, Tutoria
-from .services import bloquear_agenda, inicio_tutoria, validar_inscripcion
+from .forms import CambioForm, ComentarioTutoriaForm, FiltroOfertaForm, TutoriaForm
+from .models import ComentarioTutoria, ESTADOS_ACTIVOS, Inscripcion, Tutoria
+from .services import bloquear_agenda, fin_tutoria, inicio_tutoria, validar_inscripcion
 
 
 def con_cupos():
@@ -75,16 +75,99 @@ def inscribirse(request, pk):
 
 @solo_alumno
 def mis_inscripciones(request):
-    inscripciones = request.user.inscripciones.select_related("tutoria").order_by(
+    inscripciones = request.user.inscripciones.select_related("tutoria", "comentario").order_by(
         "tutoria__fecha", "tutoria__hora_inicio",
     )
     ahora = timezone.now()
     hoy = timezone.localdate(ahora)
     for inscripcion in inscripciones:
         activa = inscripcion.estado in ESTADOS_ACTIVOS
+        comentario = getattr(inscripcion, "comentario", None)
+        tiene_comentario = comentario is not None
         inscripcion.puede_editar = activa and inicio_tutoria(inscripcion.tutoria) > ahora
-        inscripcion.puede_cancelar = activa and inscripcion.tutoria.fecha > hoy
+        inscripcion.puede_cancelar = activa and not tiene_comentario and inscripcion.tutoria.fecha > hoy
+        inscripcion.puede_comentar = activa and not tiene_comentario and fin_tutoria(inscripcion.tutoria) <= ahora
+        inscripcion.puede_modificar_comentario = tiene_comentario and comentario.esta_en_plazo(ahora)
     return render(request, "catalogo/mis_inscripciones.html", {"inscripciones": inscripciones})
+
+
+@solo_alumno
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def comentar(request, pk):
+    if request.method == "POST":
+        bloquear_agenda()
+    inscripcion = get_object_or_404(
+        request.user.inscripciones.select_related("tutoria", "comentario"),
+        pk=pk,
+        estado__in=ESTADOS_ACTIVOS,
+    )
+    if hasattr(inscripcion, "comentario"):
+        messages.info(request, "Ya dejaste un comentario para esta tutoría.")
+        return redirect("catalogo:mis_inscripciones")
+    if fin_tutoria(inscripcion.tutoria) > timezone.now():
+        messages.error(request, "Podrás comentar cuando termine la tutoría.")
+        return redirect("catalogo:mis_inscripciones")
+
+    form = ComentarioTutoriaForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        comentario = form.save(commit=False)
+        comentario.inscripcion = inscripcion
+        comentario.save()
+        messages.success(request, "Tu comentario se guardó correctamente.")
+        return redirect("catalogo:mis_inscripciones")
+    return render(request, "formulario.html", {
+        "form": form,
+        "titulo": "Dejar comentario",
+        "descripcion": f"Tutoría: {inscripcion.tutoria}",
+        "volver": reverse("catalogo:mis_inscripciones"),
+        "boton": "Guardar comentario",
+    })
+
+
+@solo_alumno
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def modificar_comentario(request, pk, eliminar=False):
+    if request.method == "POST":
+        bloquear_agenda()
+    comentario = get_object_or_404(
+        ComentarioTutoria.objects.select_related("inscripcion__tutoria"),
+        pk=pk,
+        inscripcion__alumno=request.user,
+    )
+    if not comentario.esta_en_plazo(timezone.now()):
+        messages.error(request, "Ya pasaron los cinco minutos para modificar tu comentario.")
+        return redirect("catalogo:mis_inscripciones")
+
+    tutoria = comentario.inscripcion.tutoria
+    volver = reverse("catalogo:mis_inscripciones")
+    if eliminar:
+        if request.method == "POST":
+            comentario.delete()
+            messages.success(request, "Comentario eliminado. Puedes volver a comentar esta tutoría.")
+            return redirect("catalogo:mis_inscripciones")
+        return render(request, "confirmar.html", {
+            "titulo": "Eliminar comentario",
+            "objeto": tutoria,
+            "volver": volver,
+            "boton": "Sí, eliminar comentario",
+        })
+
+    form = ComentarioTutoriaForm(
+        request.POST if request.method == "POST" else None, instance=comentario,
+    )
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Tu comentario se actualizó correctamente.")
+        return redirect("catalogo:mis_inscripciones")
+    return render(request, "formulario.html", {
+        "form": form,
+        "titulo": "Editar comentario",
+        "descripcion": f"Tutoría: {tutoria}",
+        "volver": volver,
+        "boton": "Guardar cambios",
+    })
 
 
 @solo_alumno
@@ -95,8 +178,11 @@ def cambiar(request, pk):
         bloquear_agenda()
     alumno = get_object_or_404(Usuario, pk=request.user.pk, is_active=True, is_staff=False, carrera__isnull=False)
     inscripcion = get_object_or_404(
-        alumno.inscripciones.select_related("tutoria"), pk=pk, estado__in=ESTADOS_ACTIVOS,
+        alumno.inscripciones.select_related("tutoria", "comentario"), pk=pk, estado__in=ESTADOS_ACTIVOS,
     )
+    if hasattr(inscripcion, "comentario"):
+        messages.error(request, "No puedes cambiar una inscripción que ya tiene un comentario.")
+        return redirect("catalogo:mis_inscripciones")
     if inicio_tutoria(inscripcion.tutoria) <= timezone.now():
         messages.error(request, "La tutoría original ya comenzó o pasó.")
         return redirect("catalogo:mis_inscripciones")
@@ -148,8 +234,11 @@ def cancelar(request, pk):
     if request.method == "POST":
         bloquear_agenda()
     inscripcion = get_object_or_404(
-        request.user.inscripciones.select_related("tutoria"), pk=pk, estado__in=ESTADOS_ACTIVOS,
+        request.user.inscripciones.select_related("tutoria", "comentario"), pk=pk, estado__in=ESTADOS_ACTIVOS,
     )
+    if hasattr(inscripcion, "comentario"):
+        messages.error(request, "No puedes cancelar una inscripción que ya tiene un comentario.")
+        return redirect("catalogo:mis_inscripciones")
     if inscripcion.tutoria.fecha <= timezone.localdate():
         messages.error(request, "Solo puedes cancelar hasta el día anterior a la tutoría.")
         return redirect("catalogo:mis_inscripciones")
@@ -190,7 +279,7 @@ def calendario(request, pk):
         request.user.inscripciones.select_related("tutoria"), pk=pk, estado__in=ESTADOS_ACTIVOS,
     )
     tutoria = inscripcion.tutoria
-    fin = timezone.make_aware(datetime.combine(tutoria.fecha, tutoria.hora_termino))
+    fin = fin_tutoria(tutoria)
     fecha_utc = "%Y%m%dT%H%M%SZ"
     lineas = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//APR076//Tutorias CFT//ES",
@@ -211,6 +300,14 @@ def calendario(request, pk):
 @solo_administrador
 def gestion(request):
     return render(request, "catalogo/gestion.html", {"tutorias": con_cupos()})
+
+
+@solo_administrador
+@require_http_methods(["GET"])
+def comentarios_tutoria(request, pk):
+    tutoria = get_object_or_404(Tutoria, pk=pk)
+    comentarios = ComentarioTutoria.objects.filter(inscripcion__tutoria=tutoria).select_related("inscripcion__alumno")
+    return render(request, "catalogo/comentarios_tutoria.html", {"tutoria": tutoria, "comentarios": comentarios})
 
 
 @solo_administrador

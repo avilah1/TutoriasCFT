@@ -12,16 +12,32 @@
       <span class="etiqueta estado-{{ inscripcion.estado }}">{{ inscripcion.get_estado_display }}</span>
       <h2><a href="{% url 'catalogo:detalle' inscripcion.tutoria.pk %}">{{ inscripcion.tutoria }}</a></h2>
       <p class="muted">{{ inscripcion.tutoria.fecha|date:"d/m/Y" }} · {{ inscripcion.tutoria.hora_inicio|time:"H:i" }}–{{ inscripcion.tutoria.hora_termino|time:"H:i" }}</p>
+      {% if inscripcion.comentario %}
+        <strong>Tu comentario</strong>
+        <p>{{ inscripcion.comentario.texto|linebreaksbr }}</p>
+        {% if inscripcion.puede_modificar_comentario %}
+          <p class="muted">Puedes editarlo o eliminarlo durante los primeros cinco minutos.</p>
+          <div class="acciones">
+            <a href="{% url 'catalogo:editar_comentario' inscripcion.comentario.pk %}">Editar comentario</a>
+            <a class="texto-peligro" href="{% url 'catalogo:eliminar_comentario' inscripcion.comentario.pk %}">Eliminar comentario</a>
+          </div>
+        {% endif %}
+      {% endif %}
     </div>
     <div class="acciones">
       {% if inscripcion.puede_editar %}
         {% if inscripcion.estado == "pendiente" %}
           <form method="post" action="{% url 'catalogo:confirmar' inscripcion.pk %}">{% csrf_token %}<button class="boton pequeno" type="submit">Confirmar</button></form>
         {% endif %}
-        <a class="boton secundario pequeno" href="{% url 'catalogo:cambiar' inscripcion.pk %}">Cambiar</a>
+        {% if not inscripcion.comentario %}
+          <a class="boton secundario pequeno" href="{% url 'catalogo:cambiar' inscripcion.pk %}">Cambiar</a>
+        {% endif %}
         <a class="boton secundario pequeno" href="{% url 'catalogo:calendario' inscripcion.pk %}">Agregar a calendario</a>
       {% endif %}
       {% if inscripcion.puede_cancelar %}<a class="texto-peligro" href="{% url 'catalogo:cancelar' inscripcion.pk %}">Cancelar</a>{% endif %}
+      {% if inscripcion.puede_comentar %}
+        <a class="boton secundario pequeno" href="{% url 'catalogo:comentar' inscripcion.pk %}">Dejar comentario</a>
+      {% endif %}
     </div>
   </article>
   {% empty %}<p class="panel">Aún no tienes inscripciones.</p>{% endfor %}

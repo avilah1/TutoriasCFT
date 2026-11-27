@@ -1,5 +1,6 @@
 from datetime import time, timedelta
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
@@ -7,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from catalogo.models import Inscripcion, Tutoria
+from catalogo.models import ComentarioTutoria, Inscripcion, Tutoria
 from usuarios.models import Carrera, Usuario
 
 
@@ -167,6 +168,148 @@ class FlujosTutorias(TestCase):
         self.assertRedirects(self.client.post(urls("eliminar", usuario.pk)), urls("lista"))
         self.assertRedirects(self.client.post(urls("carrera_eliminar", carrera.pk)), urls("carreras"))
         self.assertFalse(Carrera.objects.filter(pk=carrera.pk).exists())
+
+    def test_comentarios_disponibles_desde_el_termino_y_solo_una_vez(self):
+        ahora = timezone.localtime().replace(hour=11, minute=0, second=0, microsecond=0)
+        tutoria = self.tutoria("SQL", fecha=ahora.date())
+        pendiente = Inscripcion.objects.create(alumno=self.alumna, tutoria=tutoria)
+        confirmada = Inscripcion.objects.create(
+            alumno=self.alumno, tutoria=tutoria, estado=Inscripcion.Estado.CONFIRMADA,
+        )
+        self.client.force_login(self.alumna)
+        panel = self.ruta("mis_inscripciones")
+        ruta = self.ruta("comentar", pendiente)
+
+        with patch("catalogo.views.timezone.now", return_value=ahora - timedelta(seconds=1)):
+            self.assertNotContains(self.client.get(panel), "Dejar comentario")
+            self.assertContains(self.client.post(ruta, {"texto": "Antes"}, follow=True), "cuando termine")
+            self.assertFalse(ComentarioTutoria.objects.exists())
+
+        with patch("catalogo.views.timezone.now", return_value=ahora):
+            self.assertContains(self.client.get(panel), "Dejar comentario")
+            self.assertContains(self.client.get(ruta), "Guardar comentario")
+            self.assertEqual(self.client.post(ruta, {"texto": " "}).status_code, 200)
+            self.assertEqual(self.client.post(ruta, {"texto": "x" * 1001}).status_code, 200)
+            self.assertFalse(ComentarioTutoria.objects.exists())
+            self.assertRedirects(self.client.post(ruta, {"texto": "Buen ejercicio"}), panel)
+            self.assertContains(self.client.get(panel), "Buen ejercicio")
+            self.assertNotContains(self.client.get(panel), "Dejar comentario")
+            self.assertContains(self.client.post(ruta, {"texto": "Otro"}, follow=True), "Ya dejaste un comentario")
+            self.assertEqual(ComentarioTutoria.objects.filter(inscripcion=pendiente).count(), 1)
+
+            self.client.force_login(self.alumno)
+            self.assertNotContains(self.client.get(panel), "Buen ejercicio")
+            self.assertRedirects(
+                self.client.post(self.ruta("comentar", confirmada), {"texto": "Me sirvió"}), panel,
+            )
+            self.assertEqual(ComentarioTutoria.objects.count(), 2)
+
+    def test_permisos_y_listado_de_comentarios(self):
+        dia_anterior = timezone.localdate() - timedelta(days=1)
+        sesion = self.tutoria("SQL", fecha=dia_anterior)
+        otra_sesion = self.tutoria("Python", fecha=dia_anterior)
+        ajena = Inscripcion.objects.create(alumno=self.alumno, tutoria=sesion)
+        cancelada = Inscripcion.objects.create(
+            alumno=self.alumna, tutoria=sesion, estado=Inscripcion.Estado.CANCELADA,
+        )
+        otra_inscripcion = Inscripcion.objects.create(alumno=self.alumno, tutoria=otra_sesion)
+        ComentarioTutoria.objects.create(inscripcion=ajena, texto="Comentario SQL")
+        ComentarioTutoria.objects.create(inscripcion=otra_inscripcion, texto="Comentario Python")
+        listado = self.ruta("comentarios_tutoria", sesion)
+        self.client.force_login(self.alumna)
+        self.assertEqual(self.client.post(self.ruta("comentar", ajena), {"texto": "Intruso"}).status_code, 404)
+        self.assertEqual(self.client.post(self.ruta("comentar", cancelada), {"texto": "Cancelada"}).status_code, 404)
+        self.assertEqual(self.client.get(listado).status_code, 403)
+
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(self.ruta("gestion")), listado)
+        respuesta = self.client.get(listado)
+        self.assertContains(respuesta, self.alumno.nombre_visible)
+        self.assertContains(respuesta, "Comentario SQL")
+        self.assertNotContains(respuesta, "Comentario Python")
+        self.assertEqual(self.client.post(self.ruta("comentar", ajena), {"texto": "Administrador"}).status_code, 403)
+
+    def test_editar_y_eliminar_comentario_respetan_el_plazo_y_el_autor(self):
+        ahora = timezone.now()
+        sesion = self.tutoria("SQL", fecha=timezone.localdate() - timedelta(days=1))
+        inscripcion = Inscripcion.objects.create(alumno=self.alumna, tutoria=sesion)
+        with patch("catalogo.views.timezone.now", return_value=ahora):
+            comentario = ComentarioTutoria.objects.create(inscripcion=inscripcion, texto="Original")
+        editar = self.ruta("editar_comentario", comentario)
+        eliminar = self.ruta("eliminar_comentario", comentario)
+        panel = self.ruta("mis_inscripciones")
+
+        self.client.force_login(self.alumno)
+        self.assertEqual(self.client.post(editar, {"texto": "Ajeno"}).status_code, 404)
+        self.assertEqual(self.client.post(eliminar).status_code, 404)
+
+        self.client.force_login(self.alumna)
+        with patch("catalogo.views.timezone.now", return_value=ahora + timedelta(minutes=4, seconds=59)):
+            respuesta = self.client.get(panel)
+            self.assertContains(respuesta, editar)
+            self.assertContains(respuesta, eliminar)
+            self.assertContains(self.client.get(editar), "Original")
+            self.assertContains(self.client.get(eliminar), "Sí, eliminar comentario")
+            self.assertRedirects(self.client.post(editar, {"texto": "Corregido"}), panel)
+            comentario.refresh_from_db()
+            self.assertEqual(comentario.creado, ahora)
+
+        with patch("catalogo.views.timezone.now", return_value=ahora + timedelta(minutes=5)):
+            self.assertNotContains(self.client.get(panel), editar)
+            self.assertContains(self.client.post(editar, {"texto": "Tarde"}, follow=True), "Ya pasaron")
+            self.assertContains(self.client.post(eliminar, follow=True), "Ya pasaron")
+        comentario.refresh_from_db()
+        self.assertEqual(comentario.texto, "Corregido")
+
+    def test_republicar_despues_de_eliminar_reinicia_el_plazo(self):
+        primera_hora = timezone.now()
+        nueva_hora = primera_hora + timedelta(minutes=4)
+        sesion = self.tutoria("SQL", fecha=timezone.localdate() - timedelta(days=1))
+        inscripcion = Inscripcion.objects.create(alumno=self.alumna, tutoria=sesion)
+        self.client.force_login(self.alumna)
+        publicar = self.ruta("comentar", inscripcion)
+        panel = self.ruta("mis_inscripciones")
+        with patch("catalogo.views.timezone.now", return_value=primera_hora):
+            self.assertRedirects(self.client.post(publicar, {"texto": "Primer comentario"}), panel)
+        anterior = inscripcion.comentario
+        eliminar = self.ruta("eliminar_comentario", anterior)
+
+        with patch("catalogo.views.timezone.now", return_value=nueva_hora):
+            self.assertRedirects(self.client.post(eliminar), panel)
+            self.assertFalse(ComentarioTutoria.objects.filter(pk=anterior.pk).exists())
+            self.assertContains(self.client.get(panel), "Dejar comentario")
+            self.assertRedirects(self.client.post(publicar, {"texto": "Nuevo comentario"}), panel)
+        nuevo = ComentarioTutoria.objects.get(inscripcion=inscripcion)
+        self.assertEqual(nuevo.creado, nueva_hora)
+
+        editar = self.ruta("editar_comentario", nuevo)
+        with patch("catalogo.views.timezone.now", return_value=nueva_hora + timedelta(minutes=4, seconds=59)):
+            self.assertEqual(self.client.post(eliminar).status_code, 404)
+            self.assertRedirects(self.client.post(editar, {"texto": "Nuevo texto"}), panel)
+        with patch("catalogo.views.timezone.now", return_value=nueva_hora + timedelta(minutes=5)):
+            self.assertContains(self.client.post(editar, {"texto": "Tarde"}, follow=True), "Ya pasaron")
+        nuevo.refresh_from_db()
+        self.assertEqual(nuevo.texto, "Nuevo texto")
+
+    def test_conserva_el_comentario_si_se_reprograma_la_tutoria(self):
+        sesion = self.tutoria("Reprogramada", fecha=timezone.localdate() - timedelta(days=1))
+        inscripcion = Inscripcion.objects.create(alumno=self.alumna, tutoria=sesion)
+        self.client.force_login(self.alumna)
+        self.client.post(self.ruta("comentar", inscripcion), {"texto": "Comentario original"})
+        sesion.fecha = self.dia
+        sesion.save(update_fields=["fecha"])
+        alternativa = self.tutoria("Otra tutoría")
+        self.assertContains(
+            self.client.post(self.ruta("cambiar", inscripcion), {"tutoria": alternativa.pk}, follow=True),
+            "No puedes cambiar",
+        )
+        self.assertContains(
+            self.client.post(self.ruta("cancelar", inscripcion), follow=True), "No puedes cancelar",
+        )
+        inscripcion.refresh_from_db()
+        self.assertEqual(inscripcion.tutoria, sesion)
+        self.assertEqual(inscripcion.estado, Inscripcion.Estado.PENDIENTE)
+        self.assertEqual(inscripcion.comentario.texto, "Comentario original")
 
     def test_carga_demo_repetible_sin_duplicar(self):
         salida = StringIO()
