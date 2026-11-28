@@ -1,24 +1,24 @@
 {% load static %}
 <header class="cabecera">
   <nav class="contenedor nav" aria-label="Navegación principal">
-    <a href="{% url 'catalogo:oferta' %}" class="marca">
+    <a href="{% url 'catalogo:oferta' %}" class="marca" aria-label="CFT San Agustín, inicio">
       <img src="{% static 'img/logo-cft-san-agustin.png' %}" alt="CFT San Agustín">
     </a>
     <div class="nav-enlaces">
-      <a href="{% url 'catalogo:oferta' %}">Oferta</a>
+      <a href="{% url 'catalogo:oferta' %}">Explorar</a>
       {% if user.is_authenticated %}
         {% if user.is_staff %}
-          <a href="{% url 'catalogo:gestion' %}">Tutorías</a>
+          <a href="{% url 'catalogo:gestion' %}">Gestionar tutorías</a>
           <a href="{% url 'usuarios:lista' %}">Usuarios</a>
           <a href="{% url 'usuarios:carreras' %}">Carreras</a>
           <a href="{% url 'catalogo:reportes' %}">Reportes</a>
         {% else %}
-          <a href="{% url 'catalogo:mis_inscripciones' %}">Mis inscripciones</a>
+          <a href="{% url 'catalogo:mis_inscripciones' %}">Mis tutorías</a>
         {% endif %}
         <a href="{% url 'usuarios:perfil' %}" title="Ver mi perfil">{{ user.nombre_visible }}</a>
         <form method="post" action="{% url 'usuarios:logout' %}">{% csrf_token %}<button class="enlace" type="submit">Salir</button></form>
       {% else %}
-        <a href="{% url 'usuarios:login' %}">Ingresar</a>
+        <a href="{% url 'usuarios:login' %}">Iniciar sesión</a>
         <a class="boton pequeno" href="{% url 'usuarios:registro' %}">Crear cuenta</a>
       {% endif %}
     </div>

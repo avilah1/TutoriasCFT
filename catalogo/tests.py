@@ -63,6 +63,17 @@ class FlujosTutorias(TestCase):
         self.assertNotContains(respuesta, "matemáticas")
         self.assertNotContains(respuesta, "Actividad anterior")
 
+    def test_detalle_muestra_mensaje_acorde_al_rol(self):
+        tutoria = self.tutoria("Taller de Python")
+        detalle = self.ruta("detalle", tutoria)
+        self.assertContains(self.client.get(detalle), "¿Te gustaría participar?")
+
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(detalle)
+        self.assertContains(respuesta, "Gestiona esta actividad")
+        self.assertContains(respuesta, "Editar tutoría")
+        self.assertNotContains(respuesta, "¿Te gustaría participar?")
+
     def test_cupos_duplicados_y_cruces(self):
         base = self.tutoria("Python", cupo_maximo=1)
         solapada = self.tutoria("SQL", time(10, 30), time(11, 30))

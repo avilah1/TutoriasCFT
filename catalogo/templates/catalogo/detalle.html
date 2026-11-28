@@ -1,35 +1,65 @@
 {% extends "plantilla.html" %}
 {% block titulo %}{{ tutoria.nombre }}{% endblock %}
 {% block contenido %}
-<section class="panel detalle">
-  <a class="retorno" href="{% url 'catalogo:oferta' %}">← Volver a la oferta</a>
-  <p><span class="etiqueta">{{ tutoria.area }}</span></p>
-  <h1>{{ tutoria.nombre }}</h1>
-  {{ tutoria.descripcion|linebreaks }}
-  <dl class="datos">
-    <div><dt>Fecha</dt><dd>{{ tutoria.fecha|date:"l d/m/Y" }}</dd></div>
-    <div><dt>Horario</dt><dd>{{ tutoria.hora_inicio|time:"H:i" }} a {{ tutoria.hora_termino|time:"H:i" }}</dd></div>
-    <div><dt>Modalidad</dt><dd>{{ tutoria.get_modalidad_display }}</dd></div>
-    <div><dt>Sala o enlace</dt><dd>{{ tutoria.lugar }}</dd></div>
-    <div><dt>Carrera</dt><dd>{{ tutoria.carrera|default:"Todas las carreras" }}</dd></div>
-    <div><dt>Cupos disponibles</dt><dd>{{ tutoria.disponibles }} de {{ tutoria.cupo_maximo }}</dd></div>
-  </dl>
-  {% if user.is_staff %}
-    <a class="boton" href="{% url 'catalogo:editar' tutoria.pk %}">Editar tutoría</a>
-  {% elif inscrito %}
-    <a class="boton secundario" href="{% url 'catalogo:mis_inscripciones' %}">Ver mi inscripción</a>
-  {% elif comenzada %}
-    <p class="alerta">La tutoría ya comenzó o pasó.</p>
-  {% elif tutoria.disponibles <= 0 %}
-    <p class="alerta">Cupos agotados.</p>
-  {% elif user.is_authenticated %}
-    {% if tutoria.carrera and user.carrera_id != tutoria.carrera_id %}
-      <p class="alerta">Esta tutoría está dirigida a otra carrera.</p>
+<a class="retorno" href="{% url 'catalogo:oferta' %}">← Volver a explorar tutorías</a>
+<div class="detalle-layout">
+  <section class="panel detalle">
+    <div class="tutoria-etiquetas">
+      <span class="etiqueta">{{ tutoria.area }}</span>
+      <span class="modalidad">{{ tutoria.get_modalidad_display }}</span>
+    </div>
+    <h1>{{ tutoria.nombre }}</h1>
+    <div class="detalle-descripcion">{{ tutoria.descripcion|linebreaks }}</div>
+    <dl class="datos">
+      <div><dt>Fecha</dt><dd>{{ tutoria.fecha|date:"l d/m/Y" }}</dd></div>
+      <div><dt>Horario</dt><dd>{{ tutoria.hora_inicio|time:"H:i" }} a {{ tutoria.hora_termino|time:"H:i" }}</dd></div>
+      <div><dt>Modalidad</dt><dd>{{ tutoria.get_modalidad_display }}</dd></div>
+      <div><dt>Sala o enlace</dt><dd>{{ tutoria.lugar }}</dd></div>
+      <div><dt>Carrera</dt><dd>{{ tutoria.carrera|default:"Todas las carreras" }}</dd></div>
+      <div><dt>Cupos disponibles</dt><dd>{{ tutoria.disponibles }} de {{ tutoria.cupo_maximo }}</dd></div>
+    </dl>
+  </section>
+  <aside class="panel tarjeta-inscripcion" aria-labelledby="titulo-inscripcion">
+    {% if user.is_staff %}
+      <span class="paso-numero">Gestión de tutorías</span>
+      <h2 id="titulo-inscripcion">Gestiona esta actividad</h2>
+      <p class="muted">Revisa los detalles o actualiza la información de esta tutoría.</p>
+    {% elif inscrito %}
+      <span class="paso-numero">Tu inscripción</span>
+      <h2 id="titulo-inscripcion">Ya tienes un cupo</h2>
+      <p class="muted">Consulta los detalles y revisa tus tutorías inscritas.</p>
+    {% elif comenzada %}
+      <span class="paso-numero">Actividad iniciada</span>
+      <h2 id="titulo-inscripcion">Esta tutoría ya comenzó</h2>
+      <p class="muted">Puedes consultar aquí los detalles de la actividad.</p>
+    {% elif tutoria.disponibles <= 0 %}
+      <span class="paso-numero">Sin cupos disponibles</span>
+      <h2 id="titulo-inscripcion">Cupos agotados</h2>
+      <p class="muted">Actualmente no hay cupos disponibles para esta tutoría.</p>
     {% else %}
-      <form method="post" action="{% url 'catalogo:inscribirse' tutoria.pk %}">{% csrf_token %}<button class="boton" type="submit">Inscribirme</button></form>
+      <span class="paso-numero">Tu próximo paso</span>
+      <h2 id="titulo-inscripcion">¿Te gustaría participar?</h2>
+      <p class="muted">Revisa los datos de la actividad y asegura tu espacio.</p>
     {% endif %}
-  {% else %}
-    <a class="boton" href="{% url 'usuarios:login' %}?next={{ request.path|urlencode }}">Ingresar para inscribirme</a>
-  {% endif %}
-</section>
+    {% if user.is_staff %}
+      <a class="boton ancho-completo" href="{% url 'catalogo:editar' tutoria.pk %}">Editar tutoría</a>
+    {% elif inscrito %}
+      <p class="alerta">Ya tienes una inscripción para esta tutoría.</p>
+      <a class="boton secundario ancho-completo" href="{% url 'catalogo:mis_inscripciones' %}">Ver mis tutorías</a>
+    {% elif comenzada %}
+      <p class="alerta">Esta tutoría ya comenzó o terminó.</p>
+    {% elif tutoria.disponibles <= 0 %}
+      <p class="alerta">Por ahora, todos los cupos están ocupados.</p>
+    {% elif user.is_authenticated %}
+      {% if tutoria.carrera and user.carrera_id != tutoria.carrera_id %}
+        <p class="alerta">Esta tutoría está dirigida a otra carrera.</p>
+      {% else %}
+        <form method="post" action="{% url 'catalogo:inscribirse' tutoria.pk %}">{% csrf_token %}<button class="boton ancho-completo" type="submit">Inscribirme</button></form>
+      {% endif %}
+    {% else %}
+      <a class="boton ancho-completo" href="{% url 'usuarios:login' %}?next={{ request.path|urlencode }}">Iniciar sesión para inscribirme</a>
+      <p class="nota-inscripcion">¿Aún no tienes cuenta? <a href="{% url 'usuarios:registro' %}">Regístrate aquí</a>.</p>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

@@ -2,14 +2,24 @@
 {% load crispy_forms_tags %}
 {% block titulo %}Iniciar sesión{% endblock %}
 {% block contenido %}
-<section class="panel estrecho">
-  <h1>Iniciar sesión</h1>
-  <form method="post" class="formulario">
-    {% csrf_token %}
-    {{ form|crispy }}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    <button class="boton" type="submit">Ingresar</button>
-  </form>
-  <p>¿Primera vez? <a href="{% url 'usuarios:registro' %}">Crea tu cuenta</a>.</p>
-</section>
+<div class="acceso-layout">
+  <section class="acceso-presentacion">
+    <span class="paso-numero">Qué bueno verte</span>
+    <h1>Tu próximo avance te espera.</h1>
+    <p>Ingresa para revisar tus tutorías, confirmar tu participación y seguir aprendiendo.</p>
+    <a href="{% url 'catalogo:oferta' %}">¿Buscas una tutoría? Explora las próximas actividades →</a>
+  </section>
+  <section class="panel acceso-formulario">
+    <span class="paso-numero">Acceso a tu cuenta</span>
+    <h2>Iniciar sesión</h2>
+    <p class="muted">Usa tus datos de acceso para continuar.</p>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form|crispy }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="boton ancho-completo" type="submit">Ingresar</button>
+    </form>
+    <p class="acceso-registro">¿Primera vez? <a href="{% url 'usuarios:registro' %}">Crea tu cuenta</a>.</p>
+  </section>
+</div>
 {% endblock %}

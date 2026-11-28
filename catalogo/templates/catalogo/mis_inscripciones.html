@@ -40,6 +40,13 @@
       {% endif %}
     </div>
   </article>
-  {% empty %}<p class="panel">Aún no tienes inscripciones.</p>{% endfor %}
+  {% empty %}
+    <div class="panel estado-vacio">
+      <span class="vacio-icono" aria-hidden="true">+</span>
+      <h2>Aún no tienes tutorías inscritas</h2>
+      <p class="muted">Explora las próximas actividades y encuentra una que te ayude a avanzar.</p>
+      <a class="boton" href="{% url 'catalogo:oferta' %}">Explorar tutorías</a>
+    </div>
+  {% endfor %}
 </div>
 {% endblock %}

@@ -2,41 +2,81 @@
 {% block titulo %}Oferta de tutorías{% endblock %}
 {% block contenido %}
 <header class="portada">
-  <div>
-    <p class="subtitulo">Apoyo académico</p>
-    <h1>Encuentra tu próxima tutoría</h1>
-    <p>Refuerza contenidos y prepárate para tus evaluaciones con las actividades del CFT San Agustín.</p>
+  <div class="portada-contenido">
+    <p class="subtitulo">Apoyo académico · CFT San Agustín</p>
+    <h1>Aprende con apoyo.<br><span>Avanza con confianza.</span></h1>
+    <p>Encuentra un espacio para resolver dudas, practicar y prepararte para tus evaluaciones.</p>
+    <div class="portada-acciones">
+      <a class="boton boton-claro" href="#tutorias">Explorar tutorías <span aria-hidden="true">↓</span></a>
+      {% if not user.is_authenticated %}<a class="portada-enlace" href="{% url 'usuarios:registro' %}">¿Primera vez? Crea tu cuenta</a>{% endif %}
+    </div>
   </div>
-  <div class="portada-grafica" aria-hidden="true"><span></span><span></span><span></span></div>
+  <aside class="portada-ayuda" aria-labelledby="titulo-ayuda">
+    <span class="ayuda-sello" aria-hidden="true">+</span>
+    <p class="ayuda-etiqueta">Tu próximo paso</p>
+    <h2 id="titulo-ayuda">El apoyo que necesitas, más cerca.</h2>
+    <p>Elige una tutoría, revisa sus detalles y reserva tu cupo.</p>
+    <ol class="pasos-tutoria">
+      <li><span>01</span> Explora</li>
+      <li><span>02</span> Elige</li>
+      <li><span>03</span> Aprende</li>
+    </ol>
+  </aside>
 </header>
-<form method="get" class="filtros panel" aria-label="Filtros de tutorías">
-  {% for campo in form %}
-    <div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>
-  {% endfor %}
-  <div class="acciones"><button class="boton" type="submit">Filtrar</button>
-  {% if request.GET %}<a href="{% url 'catalogo:oferta' %}">Limpiar</a>{% endif %}</div>
-</form>
-<section aria-labelledby="titulo-oferta">
+<section class="busqueda panel" aria-labelledby="titulo-busqueda">
+  <div class="busqueda-encabezado">
+    <span class="paso-numero">Encuentra tu espacio</span>
+    <h2 id="titulo-busqueda">¿Qué te gustaría reforzar?</h2>
+    <p class="muted">Busca por tema o filtra las tutorías por área, carrera y fecha.</p>
+  </div>
+  <form method="get" class="filtros" aria-label="Filtros de tutorías">
+    {% for campo in form %}
+      <div class="campo-filtro">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>
+    {% endfor %}
+    <div class="acciones filtros-acciones">
+      <button class="boton" type="submit">Buscar tutorías</button>
+      {% if request.GET %}<a class="limpiar-filtros" href="{% url 'catalogo:oferta' %}">Limpiar</a>{% endif %}
+    </div>
+  </form>
+</section>
+<section class="seccion-tutorias" id="tutorias" aria-labelledby="titulo-oferta">
   <header class="encabezado-pagina compacto">
-    <h2 id="titulo-oferta">Próximas tutorías</h2>
-    <span class="muted">{{ tutorias|length }} actividad{{ tutorias|length|pluralize:",es" }}</span>
+    <div>
+      <span class="paso-numero">Da el siguiente paso</span>
+      <h2 id="titulo-oferta">Próximas tutorías</h2>
+    </div>
+    <span class="contador-resultados">{{ tutorias|length }} actividad{{ tutorias|length|pluralize:",es" }}</span>
   </header>
   <div class="tarjetas">
     {% for tutoria in tutorias %}
-    <article class="tarjeta">
-      <div class="fila"><span class="etiqueta">{{ tutoria.area }}</span><span class="muted">{{ tutoria.get_modalidad_display }}</span></div>
-      <h3>{{ tutoria.nombre }}</h3>
-      <p class="muted">{{ tutoria.descripcion|truncatewords:20 }}</p>
-      <div class="fecha">{{ tutoria.fecha|date:"d M Y" }} <span>·</span> {{ tutoria.hora_inicio|time:"H:i" }}–{{ tutoria.hora_termino|time:"H:i" }}</div>
-      <p class="carrera">{{ tutoria.carrera|default:"Todas las carreras" }}</p>
-      <div class="fila tarjeta-pie">
-        {% if tutoria.disponibles > 0 %}<span class="etiqueta verde">Cupos libres: {{ tutoria.disponibles }}</span>
-        {% else %}<span class="etiqueta ambar">Cupos agotados</span>{% endif %}
-        <a href="{% url 'catalogo:detalle' tutoria.pk %}" aria-label="Ver detalle de {{ tutoria.nombre }}">Ver detalle →</a>
+    <article class="tarjeta tarjeta-tutoria">
+      <div class="tutoria-etiquetas">
+        <span class="etiqueta">{{ tutoria.area }}</span>
+        <span class="modalidad">{{ tutoria.get_modalidad_display }}</span>
+      </div>
+      <h3><a class="titulo-tutoria" href="{% url 'catalogo:detalle' tutoria.pk %}">{{ tutoria.nombre }}</a></h3>
+      <p class="descripcion-tutoria">{{ tutoria.descripcion|truncatewords:22 }}</p>
+      <div class="datos-tutoria">
+        <p><span>Fecha</span><strong>{{ tutoria.fecha|date:"d M Y" }}</strong></p>
+        <p><span>Horario</span><strong>{{ tutoria.hora_inicio|time:"H:i" }}–{{ tutoria.hora_termino|time:"H:i" }}</strong></p>
+        <p><span>Dirigida a</span><strong>{{ tutoria.carrera|default:"Todas las carreras" }}</strong></p>
+      </div>
+      <div class="tarjeta-pie">
+        {% if tutoria.disponibles > 0 %}
+          <span class="disponibilidad"><span class="punto-disponibilidad" aria-hidden="true"></span>{{ tutoria.disponibles }} cupo{{ tutoria.disponibles|pluralize }} disponible{{ tutoria.disponibles|pluralize }}</span>
+        {% else %}
+          <span class="etiqueta ambar">Cupos agotados</span>
+        {% endif %}
+        <a class="boton boton-tarjeta" href="{% url 'catalogo:detalle' tutoria.pk %}">Conocer tutoría <span aria-hidden="true">→</span></a>
       </div>
     </article>
     {% empty %}
-      <p class="panel vacio">No encontramos próximas tutorías con estos criterios.</p>
+      <div class="panel estado-vacio vacio">
+        <span class="vacio-icono" aria-hidden="true">?</span>
+        <h3>No encontramos tutorías con esos filtros</h3>
+        <p class="muted">Prueba con otros criterios o limpia la búsqueda para ver todas las próximas actividades.</p>
+        {% if request.GET %}<a class="boton secundario" href="{% url 'catalogo:oferta' %}">Ver todas las tutorías</a>{% endif %}
+      </div>
     {% endfor %}
   </div>
 </section>
